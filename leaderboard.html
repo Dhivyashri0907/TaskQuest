@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Leaderboard — TaskQuest</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="style.css">
+<script src="script.js"></script>
+</head>
+<body>
+<div class="page-wrapper">
+<div class="container">
+
+  <div class="flex-between mb-24">
+    <h1 class="page-title">🥇 LEADERBOARD</h1>
+    <button class="btn btn-secondary" onclick="loadLeaderboard()">🔄 Refresh</button>
+  </div>
+
+  <!-- TOP 3 PODIUM -->
+  <div class="card card-glow-gold mb-24" id="podium" style="padding:40px 24px;">
+    <div style="display:flex;justify-content:center;align-items:flex-end;gap:24px;min-height:160px;" id="podiumVisual"></div>
+  </div>
+
+  <!-- FULL LIST -->
+  <div class="card">
+    <h2 style="font-size:0.9rem;letter-spacing:2px;margin-bottom:16px;">🏅 FULL RANKINGS</h2>
+    <div id="fullList"></div>
+  </div>
+
+</div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  buildNav('leaderboard');
+  loadLeaderboard();
+});
+
+async function loadLeaderboard() {
+  const players = await getLeaderboard();
+  renderPodium(players.slice(0, 3));
+  renderFullList(players);
+}
+
+function renderPodium(top3) {
+  const podium = document.getElementById('podiumVisual');
+  const medals = ['🥇', '🥈', '🥉'];
+  const heights = [140, 110, 90];
+  const colors = ['var(--neon-gold)', '#C0C0C0', '#CD7F32'];
+  const order = [1, 0, 2]; // 2nd, 1st, 3rd display order
+
+  podium.innerHTML = order.map(i => {
+    const p = top3[i];
+    if (!p) return '';
+    return `
+    <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+      <div style="font-size:1.8rem;">${p.avatar || '⚔️'}</div>
+      <div style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:0.85rem;max-width:80px;text-align:center;word-break:break-word;">${p.name}${p.isYou ? ' (You)' : ''}</div>
+      <div style="font-family:'Share Tech Mono',monospace;font-size:0.75rem;color:${colors[i]};">${p.totalXP.toLocaleString()} XP</div>
+      <div style="
+        width:80px;height:${heights[i]}px;
+        background:linear-gradient(to top,${colors[i]}22,${colors[i]}44);
+        border:1px solid ${colors[i]}88;
+        border-radius:8px 8px 0 0;
+        display:flex;flex-direction:column;
+        align-items:center;justify-content:center;gap:4px;
+      ">
+        <span style="font-size:1.8rem;">${medals[i]}</span>
+        <span style="font-family:'Orbitron',sans-serif;font-size:0.75rem;color:${colors[i]};">#${i+1}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderFullList(players) {
+  const username = localStorage.getItem('username') || '';
+  const el = document.getElementById('fullList');
+  const rankClass = ['top-1', 'top-2', 'top-3'];
+  const medals = ['🥇', '🥈', '🥉'];
+
+  el.innerHTML = players.map((p, idx) => `
+    <div class="leaderboard-item ${rankClass[idx] || ''} ${p.isYou ? 'card-glow-cyan' : ''}">
+      <div class="rank-num" style="color:${idx < 3 ? ['var(--neon-gold)','#C0C0C0','#CD7F32'][idx] : 'var(--text-muted)'};">
+        ${idx < 3 ? medals[idx] : `#${p.rank}`}
+      </div>
+      <div class="avatar-circle" style="font-size:1.1rem;">${p.avatar || '⚔️'}</div>
+      <div style="flex:1;">
+        <div class="player-name">${p.name} ${p.isYou ? '<span class="badge badge-cyan" style="font-size:0.55rem;margin-left:6px;">YOU</span>' : ''}</div>
+        <div class="player-level">Level ${p.level}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:700;color:var(--neon-gold);">${p.totalXP.toLocaleString()}</div>
+        <div class="stat-label" style="font-size:0.6rem;">TOTAL XP</div>
+      </div>
+    </div>`).join('');
+}
+</script>
+</body>
+</html>

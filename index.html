@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TaskQuest</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  body { margin: 0; background: #020408; display: flex; align-items: center; justify-content: center; height: 100vh; }
+  .loader { text-align: center; font-family: 'Orbitron', sans-serif; color: #00f5ff; }
+  .brand { font-size: 2rem; font-weight: 900; letter-spacing: 4px; animation: pulse 1s infinite alternate; }
+  @keyframes pulse { from { opacity: 0.4; } to { opacity: 1; } }
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@900&display=swap');
+</style>
+</head>
+<body>
+<div class="loader">
+  <div class="brand">⚡ TASKQUEST</div>
+ 
+</div>
+<script>
+  // Smart redirect: if logged in → dashboard, else → login
+  if (localStorage.getItem('username')) {
+    window.location.replace('dashboard.html');
+  } else {
+    window.location.replace('login.html');
+  }
+</script>
+</body>
+</html>

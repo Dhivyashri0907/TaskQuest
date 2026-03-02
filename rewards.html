@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Rewards — TaskQuest</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="style.css">
+<script src="script.js"></script>
+</head>
+<body>
+<div class="page-wrapper">
+<div class="container">
+
+  <div class="flex-between mb-24">
+    <h1 class="page-title">🏆 REWARDS VAULT</h1>
+    <div>
+      <span class="badge badge-gold" id="earnedCount">0 / 8 Earned</span>
+    </div>
+  </div>
+
+  <!-- RANK CARD -->
+  <div class="card card-glow-gold mb-24" style="text-align:center;padding:40px;">
+    <div style="font-size:4rem;margin-bottom:16px;" id="rankIcon">🥉</div>
+    <div style="font-family:'Orbitron',sans-serif;font-size:1.8rem;font-weight:900;background:var(--gradient-gold);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;" id="rankName">BRONZE WARRIOR</div>
+    <div class="stat-label mt-16" id="rankDesc">Keep completing tasks to advance your rank!</div>
+    <div style="margin-top:20px;max-width:300px;margin-left:auto;margin-right:auto;">
+      <div class="flex-between mb-8">
+        <span class="stat-label">Rank Progress</span>
+        <span style="font-family:'Share Tech Mono',monospace;font-size:0.8rem;color:var(--neon-gold);" id="rankPct">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="rankProgress" style="width:0%;background:var(--gradient-gold);"></div></div>
+    </div>
+  </div>
+
+  <!-- BADGES GRID -->
+  <h2 style="font-size:0.9rem;letter-spacing:2px;margin-bottom:16px;">🏅 ACHIEVEMENT BADGES</h2>
+  <div class="grid-4" id="badgeGrid"></div>
+
+  <!-- LEVEL REWARDS -->
+  <h2 style="font-size:0.9rem;letter-spacing:2px;margin-bottom:16px;margin-top:32px;">⚡ LEVEL REWARDS</h2>
+  <div class="grid-3" id="levelRewards"></div>
+
+</div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const RANKS = [
+  { name: 'BRONZE WARRIOR', icon: '🥉', minLevel: 1, maxLevel: 3 },
+  { name: 'SILVER KNIGHT', icon: '🥈', minLevel: 3, maxLevel: 5 },
+  { name: 'GOLD CHAMPION', icon: '🥇', minLevel: 5, maxLevel: 8 },
+  { name: 'PLATINUM HERO', icon: '💎', minLevel: 8, maxLevel: 12 },
+  { name: 'DIAMOND LEGEND', icon: '🔮', minLevel: 12, maxLevel: 20 },
+  { name: 'GRANDMASTER', icon: '👑', minLevel: 20, maxLevel: 999 },
+];
+
+const LEVEL_REWARDS = [
+  { level: 1, reward: '🌟 Beginner Badge', desc: 'Your adventure begins' },
+  { level: 3, reward: '⚔️ Quest Hunter Title', desc: 'Complete 10 tasks' },
+  { level: 5, reward: '🔮 Magic Theme Unlock', desc: 'Special UI theme' },
+  { level: 7, reward: '💎 Diamond Skin', desc: 'Exclusive avatar frame' },
+  { level: 10, reward: '👑 Legendary Status', desc: 'Hall of Fame entry' },
+  { level: 15, reward: '🌈 Prismatic Crown', desc: 'Ultimate cosmetic' },
+];
+
+document.addEventListener('DOMContentLoaded', () => {
+  buildNav('rewards');
+  const state = getState();
+  renderRank(state);
+  renderBadges(state);
+  renderLevelRewards(state);
+});
+
+function renderRank(state) {
+  const rank = RANKS.find(r => state.level >= r.minLevel && state.level < r.maxLevel) || RANKS[RANKS.length - 1];
+  const nextRank = RANKS[RANKS.indexOf(rank) + 1];
+  const pct = nextRank ? Math.round(((state.level - rank.minLevel) / (rank.maxLevel - rank.minLevel)) * 100) : 100;
+
+  document.getElementById('rankIcon').textContent = rank.icon;
+  document.getElementById('rankName').textContent = rank.name;
+  document.getElementById('rankDesc').textContent = nextRank ? `Reach Level ${rank.maxLevel} for ${nextRank.name}` : 'You have reached the ultimate rank!';
+  document.getElementById('rankPct').textContent = pct + '%';
+  setTimeout(() => { document.getElementById('rankProgress').style.width = pct + '%'; }, 300);
+}
+
+function renderBadges(state) {
+  const earned = state.badges || [];
+  const grid = document.getElementById('badgeGrid');
+  document.getElementById('earnedCount').textContent = `${earned.length} / ${BADGE_DEFS.length} Earned`;
+
+  grid.innerHTML = BADGE_DEFS.map(b => {
+    const isEarned = earned.includes(b.id);
+    return `
+    <div class="card reward-card ${isEarned ? '' : 'reward-locked'}" title="${b.desc}">
+      ${!isEarned ? '<span class="lock-overlay">🔒</span>' : ''}
+      <span class="reward-icon">${b.icon}</span>
+      <div style="font-family:'Orbitron',sans-serif;font-size:0.7rem;font-weight:700;letter-spacing:1px;margin-bottom:6px;">${b.name}</div>
+      <div style="font-size:0.7rem;color:var(--text-muted);">${b.desc}</div>
+      ${isEarned ? '<div class="badge badge-green" style="margin-top:10px;font-size:0.6rem;">✅ EARNED</div>' : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderLevelRewards(state) {
+  const el = document.getElementById('levelRewards');
+  el.innerHTML = LEVEL_REWARDS.map(r => {
+    const unlocked = state.level >= r.level;
+    return `
+    <div class="card ${unlocked ? 'card-glow-gold' : ''} ${!unlocked ? 'reward-locked' : ''}">
+      ${!unlocked ? '<span class="lock-overlay">🔒</span>' : ''}
+      <div style="font-size:2rem;margin-bottom:8px;">${r.reward.split(' ')[0]}</div>
+      <div style="font-family:'Orbitron',sans-serif;font-size:0.75rem;font-weight:700;margin-bottom:6px;">${r.reward.split(' ').slice(1).join(' ')}</div>
+      <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:10px;">${r.desc}</div>
+      <div class="badge ${unlocked ? 'badge-gold' : 'badge-cyan'}" style="font-size:0.6rem;">LEVEL ${r.level}${unlocked ? ' ✅' : ' 🔒'}</div>
+    </div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>

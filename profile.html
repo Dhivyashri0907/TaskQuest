@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Profile — TaskQuest</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="style.css">
+<script src="script.js"></script>
+</head>
+<body>
+<div class="page-wrapper">
+<div class="container">
+
+  <h1 class="page-title mb-24">👤 HERO PROFILE</h1>
+
+  <div class="grid-2">
+    <!-- LEFT: PROFILE CARD -->
+    <div>
+      <div class="card card-glow-purple" style="text-align:center;padding:40px 30px;">
+        <div class="profile-avatar" style="margin:0 auto 16px;" id="avatarEl">⚡</div>
+        <div style="margin-bottom:4px;">
+          <div class="status-dot" style="display:inline-block;margin-right:8px;"></div>
+          <span style="font-size:0.75rem;color:var(--neon-green);font-family:'Share Tech Mono',monospace;">ONLINE</span>
+        </div>
+        <h2 style="font-size:1.4rem;margin-top:12px;" id="profileName">HERO</h2>
+        <p style="color:var(--text-muted);font-size:0.85rem;margin:4px 0 16px;" id="profileUsername">@username</p>
+        <div class="badge badge-gold" id="profileRank" style="font-size:0.75rem;">Bronze Warrior</div>
+        <div style="margin-top:24px;padding-top:24px;border-top:1px solid var(--border-glow);display:flex;justify-content:space-around;">
+          <div>
+            <div style="font-family:'Orbitron',sans-serif;font-size:1.4rem;font-weight:700;color:var(--neon-cyan);" id="pLevel">1</div>
+            <div class="stat-label">Level</div>
+          </div>
+          <div>
+            <div style="font-family:'Orbitron',sans-serif;font-size:1.4rem;font-weight:700;color:var(--neon-gold);" id="pTotalXP">0</div>
+            <div class="stat-label">Total XP</div>
+          </div>
+          <div>
+            <div style="font-family:'Orbitron',sans-serif;font-size:1.4rem;font-weight:700;color:var(--neon-green);" id="pTasks">0</div>
+            <div class="stat-label">Tasks</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AVATAR SELECTOR -->
+      <div class="card mt-16" style="margin-top:20px;">
+        <h3 style="font-size:0.8rem;letter-spacing:2px;margin-bottom:16px;">🎨 CHOOSE AVATAR</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          ${['⚡','⚔️','🧙','🏹','🛡️','🔮','🌟','💎','👑','🦅','🐉','🌊'].map(a =>
+            `<button onclick="selectAvatar('${a}')" style="width:44px;height:44px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid var(--border-glow);cursor:pointer;font-size:1.4rem;transition:all 0.2s;" onmouseover="this.style.transform='scale(1.2)'" onmouseout="this.style.transform='scale(1)'">${a}</button>`
+          ).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: SETTINGS + STATS -->
+    <div>
+      <div class="card mb-20">
+        <h3 style="font-size:0.8rem;letter-spacing:2px;margin-bottom:20px;">⚙️ SETTINGS</h3>
+
+        <div class="input-group">
+          <label>Display Name</label>
+          <input type="text" id="settingName" placeholder="Your hero name">
+        </div>
+
+        <div class="input-group">
+          <label>Email</label>
+          <input type="email" id="settingEmail" placeholder="your@email.com">
+        </div>
+
+        <div class="input-group">
+          <label>Daily Task Goal</label>
+          <select id="settingGoal">
+            <option value="3">3 tasks/day</option>
+            <option value="5" selected>5 tasks/day</option>
+            <option value="10">10 tasks/day</option>
+            <option value="20">20 tasks/day</option>
+          </select>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <div>
+            <div style="font-size:0.85rem;font-weight:600;">Sound Effects</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);">Task completion sounds</div>
+          </div>
+          <label style="position:relative;display:inline-block;width:46px;height:24px;cursor:pointer;">
+            <input type="checkbox" id="soundToggle" style="opacity:0;width:0;height:0;" checked>
+            <span style="position:absolute;inset:0;background:rgba(255,255,255,0.1);border-radius:34px;transition:0.3s;" id="soundSlider"></span>
+          </label>
+        </div>
+
+        <button class="btn btn-primary btn-full" onclick="saveSettings()">💾 Save Settings</button>
+      </div>
+
+      <!-- DANGER ZONE -->
+      <div class="card" style="border-color:rgba(255,51,102,0.3);">
+        <h3 style="font-size:0.8rem;letter-spacing:2px;margin-bottom:16px;color:var(--neon-red);">⚠️ DANGER ZONE</h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-danger btn-sm" onclick="clearTasks()">🗑 Clear All Tasks</button>
+          <button class="btn btn-danger btn-sm" onclick="resetAll()">💀 Reset Everything</button>
+        </div>
+        <p style="font-size:0.75rem;color:var(--text-muted);margin-top:12px;">These actions cannot be undone. Proceed with caution.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  buildNav('profile');
+
+  const state = getState();
+  const username = localStorage.getItem('username') || 'Hero';
+  const profile = JSON.parse(localStorage.getItem('profile') || '{}');
+
+  document.getElementById('profileName').textContent = (profile.displayName || username).toUpperCase();
+  document.getElementById('profileUsername').textContent = '@' + username;
+  document.getElementById('avatarEl').textContent = profile.avatar || '⚡';
+
+  document.getElementById('pLevel').textContent = state.level;
+  document.getElementById('pTotalXP').textContent = state.totalXP.toLocaleString();
+  document.getElementById('pTasks').textContent = state.completedTasks;
+
+  const ranks = ['Bronze Warrior', 'Bronze Warrior', 'Silver Knight', 'Silver Knight', 'Gold Champion', 'Gold Champion', 'Platinum Hero', 'Platinum Hero', 'Diamond Legend', 'Diamond Legend', 'Grandmaster'];
+  document.getElementById('profileRank').textContent = ranks[Math.min(state.level - 1, ranks.length - 1)];
+
+  // Load settings
+  document.getElementById('settingName').value = profile.displayName || username;
+  document.getElementById('settingEmail').value = profile.email || '';
+  document.getElementById('settingGoal').value = profile.dailyGoal || '5';
+
+  // Sound toggle style
+  const soundToggle = document.getElementById('soundToggle');
+  soundToggle.addEventListener('change', updateToggleStyle);
+  updateToggleStyle();
+});
+
+function updateToggleStyle() {
+  const checked = document.getElementById('soundToggle').checked;
+  document.getElementById('soundSlider').style.background = checked ? 'var(--gradient-main)' : 'rgba(255,255,255,0.1)';
+}
+
+function selectAvatar(emoji) {
+  document.getElementById('avatarEl').textContent = emoji;
+  const profile = JSON.parse(localStorage.getItem('profile') || '{}');
+  profile.avatar = emoji;
+  localStorage.setItem('profile', JSON.stringify(profile));
+  showToast(`Avatar updated to ${emoji}`, 'success');
+}
+
+function saveSettings() {
+  const profile = JSON.parse(localStorage.getItem('profile') || '{}');
+  profile.displayName = document.getElementById('settingName').value.trim() || 'Hero';
+  profile.email = document.getElementById('settingEmail').value.trim();
+  profile.dailyGoal = document.getElementById('settingGoal').value;
+  profile.sound = document.getElementById('soundToggle').checked;
+  localStorage.setItem('profile', JSON.stringify(profile));
+
+  document.getElementById('profileName').textContent = profile.displayName.toUpperCase();
+  showToast('✅ Settings saved!', 'success');
+}
+
+function clearTasks() {
+  if (!confirm('Clear all tasks? This cannot be undone.')) return;
+  localStorage.removeItem('tasks');
+  showToast('All tasks cleared', 'success');
+}
+
+function resetAll() {
+  if (!confirm('⚠ RESET EVERYTHING? All progress, XP, levels, and tasks will be deleted permanently.')) return;
+  if (!confirm('Are you absolutely sure? This CANNOT be undone.')) return;
+  localStorage.removeItem('gameState');
+  localStorage.removeItem('tasks');
+  localStorage.removeItem('profile');
+  showToast('Everything reset. Starting fresh!', 'success');
+  setTimeout(() => location.reload(), 1200);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sign Up — TaskQuest</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="particles" style="position:fixed;inset:0;z-index:0;pointer-events:none;"></canvas>
+
+<div class="auth-page">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <span class="brand">⚡ TASKQUEST</span>
+      <span class="tagline">Begin Your Adventure</span>
+    </div>
+
+    <h2 class="auth-title">Create Your Hero</h2>
+
+    <div class="input-group">
+      <label>Display Name</label>
+      <div class="input-icon">
+        <span class="icon">⚔️</span>
+        <input type="text" id="signupName" placeholder="Your hero name" maxlength="30">
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label>Username</label>
+      <div class="input-icon">
+        <span class="icon">👤</span>
+        <input type="text" id="signupUser" placeholder="Choose a username" maxlength="20">
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label>Email</label>
+      <div class="input-icon">
+        <span class="icon">📧</span>
+        <input type="email" id="signupEmail" placeholder="your@email.com">
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label>Password</label>
+      <div class="input-icon">
+        <span class="icon">🔒</span>
+        <input type="password" id="signupPass" placeholder="Min 6 characters">
+        <button class="password-toggle" onclick="togglePass('signupPass', this)">👁</button>
+      </div>
+      <div class="password-strength mt-16" id="strengthBar" style="display:none;">
+        <div style="height:3px;border-radius:2px;background:rgba(255,255,255,0.1);overflow:hidden;">
+          <div id="strengthFill" style="height:100%;transition:all 0.3s;border-radius:2px;"></div>
+        </div>
+        <div id="strengthText" style="font-size:0.7rem;color:var(--text-muted);margin-top:4px;font-family:'Share Tech Mono',monospace;"></div>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label>Confirm Password</label>
+      <div class="input-icon">
+        <span class="icon">🔑</span>
+        <input type="password" id="signupConf" placeholder="Repeat password">
+        <button class="password-toggle" onclick="togglePass('signupConf', this)">👁</button>
+      </div>
+    </div>
+
+    <div id="signupError" class="error-msg mb-16" style="display:none;"></div>
+
+    <button class="btn btn-primary btn-full btn-lg" onclick="signup()" id="signupBtn">
+      🚀 START QUEST
+    </button>
+
+    <div class="auth-link mt-16">
+      Already a hero? <a href="login.html">← Login</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// Particles
+(function() {
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+  for (let i = 0; i < 60; i++) {
+    particles.push({ x: Math.random()*window.innerWidth, y: Math.random()*window.innerHeight,
+      r: Math.random()*1.5+0.3, vx:(Math.random()-0.5)*0.3, vy:-Math.random()*0.4-0.1,
+      alpha:Math.random()*0.5+0.1, color:Math.random()>0.5?'0,245,255':'180,0,255' });
+  }
+  function animate() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particles.forEach(p => {
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.y<-5){p.y=canvas.height+5;p.x=Math.random()*canvas.width;}
+      if(p.x<0||p.x>canvas.width)p.vx*=-1;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${p.color},${p.alpha})`;ctx.fill();
+    });
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+function togglePass(id, btn) {
+  const input = document.getElementById(id);
+  if(input.type==='password'){input.type='text';btn.textContent='🙈';}
+  else{input.type='password';btn.textContent='👁';}
+}
+
+document.getElementById('signupPass').addEventListener('input', function() {
+  const val = this.value;
+  const bar = document.getElementById('strengthBar');
+  const fill = document.getElementById('strengthFill');
+  const text = document.getElementById('strengthText');
+  if (!val) { bar.style.display = 'none'; return; }
+  bar.style.display = 'block';
+  let score = 0;
+  if (val.length >= 6) score++;
+  if (val.length >= 10) score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[0-9]/.test(val)) score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+  const levels = [
+    { color: 'var(--neon-red)', label: 'WEAK', w: '20%' },
+    { color: '#ff8c00', label: 'FAIR', w: '40%' },
+    { color: 'var(--neon-gold)', label: 'GOOD', w: '60%' },
+    { color: 'var(--neon-cyan)', label: 'STRONG', w: '80%' },
+    { color: 'var(--neon-green)', label: 'EXCELLENT', w: '100%' }
+  ];
+  const l = levels[Math.min(score, 4)];
+  fill.style.background = l.color; fill.style.width = l.w; text.textContent = l.label;
+  text.style.color = l.color;
+});
+
+async function signup() {
+  const name = document.getElementById('signupName').value.trim();
+  const user = document.getElementById('signupUser').value.trim();
+  const email = document.getElementById('signupEmail').value.trim();
+  const pass = document.getElementById('signupPass').value;
+  const conf = document.getElementById('signupConf').value;
+  const errEl = document.getElementById('signupError');
+  const btn = document.getElementById('signupBtn');
+
+  if (!name || !user || !email || !pass) { errEl.textContent = '⚠ All fields are required'; errEl.style.display='block'; return; }
+  if (pass.length < 6) { errEl.textContent = '⚠ Password must be at least 6 characters'; errEl.style.display='block'; return; }
+  if (pass !== conf) { errEl.textContent = '⚠ Passwords do not match'; errEl.style.display='block'; return; }
+  if (!/\S+@\S+\.\S+/.test(email)) { errEl.textContent = '⚠ Enter a valid email address'; errEl.style.display='block'; return; }
+
+  btn.textContent = '⏳ Creating Hero...'; btn.disabled = true;
+
+  try {
+    const res = await fetch('/api/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: user, password: pass, displayName: name, email })
+    });
+    const data = await res.json();
+    if (data.success) {
+      showConfettiEffect();
+      btn.textContent = '✅ Hero Created!';
+      setTimeout(() => window.location.href = 'login.html', 1500);
+    } else {
+      errEl.textContent = '⚠ ' + data.message; errEl.style.display='block';
+      btn.textContent = '🚀 START QUEST'; btn.disabled = false;
+    }
+  } catch {
+    // Demo mode
+    localStorage.setItem('demoUser', JSON.stringify({ username: user, password: pass, displayName: name, email }));
+    localStorage.setItem('username', user);
+    showConfettiEffect();
+    btn.textContent = '✅ Hero Created!';
+    setTimeout(() => window.location.href = 'login.html', 1500);
+  }
+}
+
+function showConfettiEffect() {
+  const colors = ['#00f5ff','#b400ff','#ffd700','#00ff88','#ff3366'];
+  for (let i = 0; i < 80; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `left:${Math.random()*100}vw;top:-10px;background:${colors[Math.floor(Math.random()*colors.length)]};animation-duration:${Math.random()*2+1.5}s;animation-delay:${Math.random()*0.5}s;transform:rotate(${Math.random()*360}deg);width:${Math.random()*8+4}px;height:${Math.random()*8+4}px;border-radius:${Math.random()>0.5?'50%':'2px'}`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+  }
+}
+
+document.addEventListener('keydown', e => { if(e.key==='Enter') signup(); });
+</script>
+</body>
+</html>

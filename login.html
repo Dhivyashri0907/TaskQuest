@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Login — TaskQuest</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Floating particles -->
+<canvas id="particles" style="position:fixed;inset:0;z-index:0;pointer-events:none;"></canvas>
+
+<div class="auth-page">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <span class="brand">⚡ TASKQUEST</span>
+      <span class="tagline">Level Up Your Life</span>
+    </div>
+
+    <h2 class="auth-title">Welcome Back, Hero</h2>
+
+    <div class="input-group">
+      <label>Username</label>
+      <div class="input-icon">
+        <span class="icon">👤</span>
+        <input type="text" id="loginUser" placeholder="Enter your username" autocomplete="username">
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label>Password</label>
+      <div class="input-icon">
+        <span class="icon">🔒</span>
+        <input type="password" id="loginPass" placeholder="Enter your password" autocomplete="current-password" id="loginPass">
+        <button class="password-toggle" onclick="togglePass('loginPass', this)">👁</button>
+      </div>
+    </div>
+
+    <div class="flex-between mb-16" style="margin-top:-8px;">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.8rem;color:var(--text-muted);">
+        <input type="checkbox" id="rememberMe" style="accent-color:var(--neon-cyan);width:auto;padding:0;"> Remember me
+      </label>
+      <a href="forgot.html" style="font-size:0.8rem;color:var(--neon-cyan);text-decoration:none;">Forgot Password?</a>
+    </div>
+
+    <div id="loginError" class="error-msg mb-16" style="display:none;"></div>
+
+    <button class="btn btn-primary btn-full btn-lg" onclick="login()" id="loginBtn">
+      ⚡ ENTER THE QUEST
+    </button>
+
+    <div class="auth-link mt-16">
+      New adventurer? <a href="signup.html">Create Account →</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// If already logged in, go straight to dashboard
+if (localStorage.getItem('username')) {
+  window.location.href = 'dashboard.html';
+}
+
+// Particle canvas
+(function() {
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  for (let i = 0; i < 60; i++) {
+    particles.push({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: Math.random() * 1.5 + 0.3,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: -Math.random() * 0.4 - 0.1,
+      alpha: Math.random() * 0.5 + 0.1,
+      color: Math.random() > 0.5 ? '0,245,255' : '180,0,255'
+    });
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.y < -5) { p.y = canvas.height + 5; p.x = Math.random() * canvas.width; }
+      if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${p.color},${p.alpha})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+function togglePass(id, btn) {
+  const input = document.getElementById(id);
+  if (input.type === 'password') { input.type = 'text'; btn.textContent = '🙈'; }
+  else { input.type = 'password'; btn.textContent = '👁'; }
+}
+
+async function login() {
+  const user = document.getElementById('loginUser').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginError');
+  const btn = document.getElementById('loginBtn');
+
+  if (!user || !pass) {
+    errEl.textContent = '⚠ Please fill in all fields'; errEl.style.display = 'block'; return;
+  }
+
+  btn.textContent = '⏳ Authenticating...'; btn.disabled = true;
+
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: user, password: pass })
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('username', data.username);
+      localStorage.setItem('userId', data.userId);
+      errEl.style.display = 'none';
+      btn.textContent = '✅ Entering Quest...';
+      setTimeout(() => window.location.href = 'dashboard.html', 600);
+    } else {
+      errEl.textContent = '⚠ ' + (data.message || 'Invalid credentials'); errEl.style.display = 'block';
+      btn.textContent = '⚡ ENTER THE QUEST'; btn.disabled = false;
+    }
+  } catch {
+    // Demo mode without backend
+    const saved = JSON.parse(localStorage.getItem('demoUser') || 'null');
+    if (saved && saved.username === user && saved.password === pass) {
+      localStorage.setItem('username', user);
+      btn.textContent = '✅ Entering Quest...';
+      setTimeout(() => window.location.href = 'dashboard.html', 600);
+    } else {
+      errEl.textContent = '⚠ Invalid credentials. (Demo: try registered account)'; errEl.style.display = 'block';
+      btn.textContent = '⚡ ENTER THE QUEST'; btn.disabled = false;
+    }
+  }
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+
+// Auto-fill if remembered
+const remembered = localStorage.getItem('rememberUser');
+if (remembered) document.getElementById('loginUser').value = remembered;
+</script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Progress — TaskQuest</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="style.css">
+<script src="script.js"></script>
+</head>
+<body>
+<div class="page-wrapper">
+<div class="container">
+
+  <h1 class="page-title mb-24">📊 STATS & ANALYTICS</h1>
+
+  <!-- TOP STATS -->
+  <div class="hero-stats mb-24">
+    <div class="hero-stat-card cyan">
+      <span class="hero-stat-icon">⚡</span>
+      <div class="stat-label">Total XP</div>
+      <div class="stat-value cyan" id="totalXP">0</div>
+    </div>
+    <div class="hero-stat-card gold">
+      <span class="hero-stat-icon">✅</span>
+      <div class="stat-label">Tasks Done</div>
+      <div class="stat-value gold" id="totalTasks">0</div>
+    </div>
+    <div class="hero-stat-card green">
+      <span class="hero-stat-icon">🔥</span>
+      <div class="stat-label">Best Streak</div>
+      <div class="stat-value green" id="bestStreak">0</div>
+    </div>
+    <div class="hero-stat-card purple">
+      <span class="hero-stat-icon">🏆</span>
+      <div class="stat-label">Badges</div>
+      <div class="stat-value purple" id="totalBadges">0</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- XP CHART -->
+    <div class="card card-glow-cyan">
+      <h2 style="font-size:0.9rem;letter-spacing:2px;margin-bottom:20px;">⚡ XP BY CATEGORY</h2>
+      <div id="categoryChart"></div>
+    </div>
+
+    <!-- ACTIVITY CHART -->
+    <div class="card card-glow-purple">
+      <h2 style="font-size:0.9rem;letter-spacing:2px;margin-bottom:20px;">📅 WEEKLY ACTIVITY</h2>
+      <div class="chart-bar-wrap" id="weekChart"></div>
+      <div class="chart-labels" id="weekLabels"></div>
+    </div>
+  </div>
+
+  <!-- PRIORITY BREAKDOWN -->
+  <div class="card mt-16" style="margin-top:20px;">
+    <h2 style="font-size:0.9rem;letter-spacing:2px;margin-bottom:20px;">🎯 TASK BREAKDOWN</h2>
+    <div class="grid-3" id="breakdown"></div>
+  </div>
+
+  <!-- TASK HISTORY -->
+  <div class="card" style="margin-top:20px;">
+    <div class="flex-between mb-16">
+      <h2 style="font-size:0.9rem;letter-spacing:2px;">📋 COMPLETED HISTORY</h2>
+      <button class="btn btn-danger btn-sm" onclick="resetProgress()">Reset Stats</button>
+    </div>
+    <div id="historyList"></div>
+  </div>
+
+</div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  buildNav('progress');
+  const state = getState();
+  const tasks = getTasks();
+
+  document.getElementById('totalXP').textContent = state.totalXP.toLocaleString();
+  document.getElementById('totalTasks').textContent = state.completedTasks;
+  document.getElementById('bestStreak').textContent = state.bestStreak + 'd';
+  document.getElementById('totalBadges').textContent = (state.badges || []).length;
+
+  renderCategoryChart(tasks);
+  renderWeekChart(tasks);
+  renderBreakdown(tasks);
+  renderHistory(tasks);
+});
+
+function renderCategoryChart(tasks) {
+  const done = tasks.filter(t => t.completed);
+  const cats = { work: 0, study: 0, health: 0, personal: 0, creative: 0 };
+  const icons = { work: '💼', study: '📚', health: '💪', personal: '🌟', creative: '🎨' };
+  const colors = { work: 'var(--neon-cyan)', study: 'var(--neon-purple)', health: 'var(--neon-green)', personal: 'var(--neon-gold)', creative: 'var(--neon-red)' };
+
+  done.forEach(t => { if (cats.hasOwnProperty(t.category)) cats[t.category] += t.xp; });
+
+  const total = Object.values(cats).reduce((a, b) => a + b, 0) || 1;
+  const el = document.getElementById('categoryChart');
+
+  el.innerHTML = Object.entries(cats).map(([cat, xp]) => {
+    const pct = Math.round((xp / total) * 100);
+    return `
+    <div style="margin-bottom:14px;">
+      <div class="flex-between mb-8">
+        <span style="font-size:0.85rem;font-weight:600;">${icons[cat]} ${cat.charAt(0).toUpperCase() + cat.slice(1)}</span>
+        <span style="font-family:'Share Tech Mono',monospace;font-size:0.8rem;color:${colors[cat]};">${xp} XP</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${pct}%;background:${colors[cat]};"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderWeekChart(tasks) {
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const counts = new Array(7).fill(0);
+  const today = new Date();
+
+  tasks.filter(t => t.completed && t.completedAt).forEach(t => {
+    const d = new Date(t.completedAt);
+    const diff = Math.round((today - d) / 86400000);
+    if (diff < 7) {
+      const idx = d.getDay();
+      counts[idx]++;
+    }
+  });
+
+  const max = Math.max(...counts, 1);
+  const chartEl = document.getElementById('weekChart');
+  const labelEl = document.getElementById('weekLabels');
+
+  chartEl.innerHTML = counts.map((c, i) => {
+    const h = Math.max((c / max) * 110, 4);
+    const isToday = i === today.getDay();
+    return `<div class="chart-bar" style="height:${h}px;${isToday ? 'opacity:1;box-shadow:0 0 15px rgba(0,245,255,0.5);' : ''}" title="${c} tasks"></div>`;
+  }).join('');
+
+  labelEl.innerHTML = days.map((d, i) => {
+    const isToday = i === today.getDay();
+    return `<div class="chart-label" style="${isToday ? 'color:var(--neon-cyan);' : ''}">${d}</div>`;
+  }).join('');
+
+  // Animate bars
+  setTimeout(() => {
+    document.querySelectorAll('.chart-bar').forEach((bar, i) => {
+      bar.style.transition = `height 0.8s cubic-bezier(0.4,0,0.2,1) ${i * 0.05}s`;
+    });
+  }, 100);
+}
+
+function renderBreakdown(tasks) {
+  const done = tasks.filter(t => t.completed);
+  const byPriority = { high: 0, medium: 0, low: 0 };
+  done.forEach(t => byPriority[t.priority]++);
+
+  const el = document.getElementById('breakdown');
+  const total = done.length || 1;
+
+  el.innerHTML = [
+    { p: 'high', icon: '🔴', label: 'High Priority', color: 'var(--neon-red)' },
+    { p: 'medium', icon: '🟡', label: 'Medium Priority', color: 'var(--neon-gold)' },
+    { p: 'low', icon: '🟢', label: 'Low Priority', color: 'var(--neon-green)' }
+  ].map(({ p, icon, label, color }) => `
+    <div class="card" style="text-align:center;padding:24px;">
+      <div style="font-size:2rem;margin-bottom:8px;">${icon}</div>
+      <div style="font-family:'Orbitron',sans-serif;font-size:1.6rem;font-weight:900;color:${color};">${byPriority[p]}</div>
+      <div class="stat-label mt-16">${label}</div>
+      <div style="font-family:'Share Tech Mono',monospace;font-size:0.8rem;color:${color};margin-top:4px;">${Math.round(byPriority[p]/total*100)}%</div>
+    </div>`).join('');
+}
+
+function renderHistory(tasks) {
+  const done = tasks.filter(t => t.completed && t.completedAt)
+    .sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt))
+    .slice(0, 15);
+
+  const el = document.getElementById('historyList');
+  if (!done.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><p>Complete tasks to see history</p></div>';
+    return;
+  }
+
+  const CAT_ICONS = { work: '💼', study: '📚', health: '💪', personal: '🌟', creative: '🎨' };
+
+  el.innerHTML = done.map(t => `
+    <div class="task-item completed">
+      <div class="task-priority priority-${t.priority}"></div>
+      <span>${CAT_ICONS[t.category] || '📝'}</span>
+      <div style="flex:1;">
+        <div class="task-name">${t.name}</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);font-family:'Share Tech Mono',monospace;">
+          ${new Date(t.completedAt).toLocaleDateString('en-US', {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}
+        </div>
+      </div>
+      <span class="task-xp">+${t.xp} XP</span>
+      <span class="badge badge-green" style="font-size:0.6rem;">✅ DONE</span>
+    </div>`).join('');
+}
+
+function resetProgress() {
+  if (!confirm('⚠ This will reset all your stats and XP. Are you sure?')) return;
+  localStorage.removeItem('gameState');
+  localStorage.removeItem('tasks');
+  showToast('Stats reset. Start fresh!', 'success');
+  setTimeout(() => location.reload(), 1000);
+}
+</script>
+</body>
+</html>

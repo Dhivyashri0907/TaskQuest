@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard — TaskQuest</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="style.css">
+<script src="script.js"></script>
+</head>
+<body>
+<div class="page-wrapper">
+<div class="container">
+<nav class="navbar">
+    <div class="logo">TASKQUEST</div>
+
+    <ul class="nav-links" id="navLinks">
+        <li><a href="#">Home</a></li>
+        <li><a href="#">Tasks</a></li>
+        <li><a href="#">Leaderboard</a></li>
+        <li><a href="#">Profile</a></li>
+    </ul>
+
+    <div class="menu-toggle" onclick="toggleMenu()">
+        ☰
+    </div>
+</nav>
+  <!-- WELCOME HEADER -->
+  <div class="flex-between mb-24" style="flex-wrap:wrap;gap:16px;">
+    <div>
+      <p class="stat-label">Welcome back</p>
+      <h1 class="page-title" id="welcomeText">HERO DASHBOARD</h1>
+    </div>
+    <div class="flex-gap">
+      <div class="status-dot"></div>
+      <span class="stat-label" style="margin:0;">ONLINE</span>
+      <span id="dateText" class="stat-label" style="margin:0;"></span>
+      <script>
+function toggleMenu() {
+    document.getElementById("navLinks").classList.toggle("active");
+}
+</script>
+    </div>
+  </div>
+
+  <!-- STAT CARDS -->
+  <div class="hero-stats mb-24">
+    <div class="hero-stat-card cyan">
+      <span class="hero-stat-icon">⚡</span>
+      <div class="stat-label">Current XP</div>
+      <div class="stat-value cyan" id="statXP">0</div>
+    </div>
+    <div class="hero-stat-card gold">
+      <span class="hero-stat-icon">🏆</span>
+      <div class="stat-label">Level</div>
+      <div class="stat-value gold" id="statLevel">1</div>
+    </div>
+    <div class="hero-stat-card green">
+      <span class="hero-stat-icon">🔥</span>
+      <div class="stat-label">Day Streak</div>
+      <div class="stat-value green" id="statStreak">0</div>
+    </div>
+    <div class="hero-stat-card purple">
+      <span class="hero-stat-icon">✅</span>
+      <div class="stat-label">Tasks Done</div>
+      <div class="stat-value purple" id="statTasks">0</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- LEFT: LEVEL PROGRESS -->
+    <div>
+      <div class="card card-glow-gold">
+        <div class="flex-between mb-16">
+          <h2 style="font-size:0.9rem;letter-spacing:2px;">⚡ LEVEL PROGRESS</h2>
+          <span class="badge badge-gold" id="rankBadge">Bronze I</span>
+        </div>
+
+        <div class="level-ring-wrap">
+          <div class="level-ring">
+            <svg viewBox="0 0 120 120">
+              <defs>
+                <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" style="stop-color:#00f5ff"/>
+                  <stop offset="100%" style="stop-color:#b400ff"/>
+                </linearGradient>
+              </defs>
+              <circle class="ring-bg" cx="60" cy="60" r="54"/>
+              <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="54"/>
+            </svg>
+            <div class="ring-text">
+              <span class="ring-level-num" id="ringLevel">1</span>
+              <span class="ring-level-label">LEVEL</span>
+            </div>
+          </div>
+
+          <div style="flex:1;">
+            <div class="stat-label mb-8">XP Progress</div>
+            <div class="progress-bar mb-8">
+              <div class="progress-fill" id="xpFill" style="width:0%"></div>
+            </div>
+            <div class="flex-between">
+              <span style="font-family:'Share Tech Mono',monospace;font-size:0.8rem;color:var(--neon-cyan);" id="xpText">0 / 500 XP</span>
+              <span style="font-family:'Share Tech Mono',monospace;font-size:0.8rem;color:var(--text-muted);" id="xpPct">0%</span>
+            </div>
+            <div style="margin-top:16px;">
+              <div class="stat-label mb-8">Total XP Earned</div>
+              <div style="font-family:'Orbitron',sans-serif;font-size:1.3rem;font-weight:700;color:var(--neon-gold);" id="totalXPText">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUICK ADD TASK -->
+      <div class="card">
+        <h2 style="font-size:0.9rem;letter-spacing:2px;margin-bottom:16px;">⚔️ QUICK TASK</h2>
+        <div class="input-group">
+          <div class="input-icon">
+            <span class="icon">📝</span>
+            <input type="text" id="quickTaskInput" placeholder="Add a task to complete...">
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <select id="quickPriority" style="padding:10px 14px;background:rgba(255,255,255,0.04);border:1px solid var(--border-glow);border-radius:8px;color:var(--text-primary);font-family:'Rajdhani',sans-serif;font-size:0.9rem;">
+            <option value="high">🔴 High (+100 XP)</option>
+            <option value="medium" selected>🟡 Medium (+50 XP)</option>
+            <option value="low">🟢 Low (+25 XP)</option>
+          </select>
+          <button class="btn btn-primary" style="flex:1;" onclick="quickAddTask()">+ Add Task</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: RECENT TASKS + STREAK -->
+    <div>
+      <div class="card card-glow-green" style="margin-bottom:20px;">
+        <div class="flex-between mb-16">
+          <h2 style="font-size:0.9rem;letter-spacing:2px;">🔥 STREAK TRACKER</h2>
+          <span class="badge badge-green" id="streakBadge">🔥 0 Days</span>
+        </div>
+        <div id="streakDots" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+        <div class="flex-between mt-16">
+          <div>
+            <div class="stat-label">Current Streak</div>
+            <div style="font-family:'Orbitron',sans-serif;font-size:1.4rem;font-weight:700;color:var(--neon-green);" id="streakNum">0 days</div>
+          </div>
+          <div>
+            <div class="stat-label">Best Streak</div>
+            <div style="font-family:'Orbitron',sans-serif;font-size:1.4rem;font-weight:700;color:var(--neon-gold);" id="bestStreakNum">0 days</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex-between mb-16">
+          <h2 style="font-size:0.9rem;letter-spacing:2px;">📋 RECENT TASKS</h2>
+          <a href="tasks.html" class="btn btn-secondary btn-sm">View All</a>
+        </div>
+        <div id="recentTasksList">
+          <div class="empty-state">
+            <div class="empty-icon">⚔️</div>
+            <p>No tasks yet. Add one above!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BADGES PREVIEW -->
+  <div class="card mt-16">
+    <div class="flex-between mb-16">
+      <h2 style="font-size:0.9rem;letter-spacing:2px;">🏅 RECENT BADGES</h2>
+      <a href="rewards.html" class="btn btn-secondary btn-sm">All Rewards</a>
+    </div>
+    <div id="badgePreview" style="display:flex;gap:12px;flex-wrap:wrap;"></div>
+  </div>
+
+</div>
+</div>
+
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  buildNav('dashboard');
+
+  const username = localStorage.getItem('username') || 'Hero';
+  document.getElementById('welcomeText').textContent = `${username.toUpperCase()}'S QUEST`;
+
+  const now = new Date();
+  document.getElementById('dateText').textContent = now.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' }).toUpperCase();
+
+  updateDashboard();
+  renderRecentTasks();
+  renderBadgePreview();
+});
+
+function updateDashboard() {
+  const state = getState();
+  const pct = Math.round((state.xp / XP_PER_LEVEL) * 100);
+
+  document.getElementById('statXP').textContent = state.xp;
+  document.getElementById('statLevel').textContent = state.level;
+  document.getElementById('statStreak').textContent = state.streak;
+  document.getElementById('statTasks').textContent = state.completedTasks;
+
+  document.getElementById('ringLevel').textContent = state.level;
+  document.getElementById('xpText').textContent = `${state.xp} / ${XP_PER_LEVEL} XP`;
+  document.getElementById('xpPct').textContent = pct + '%';
+  document.getElementById('totalXPText').textContent = state.totalXP.toLocaleString();
+
+  document.getElementById('streakNum').textContent = state.streak + ' days';
+  document.getElementById('bestStreakNum').textContent = state.bestStreak + ' days';
+  document.getElementById('streakBadge').textContent = `🔥 ${state.streak} Days`;
+
+  // Ring
+  const circumference = 2 * Math.PI * 54;
+  const offset = circumference - (pct / 100) * circumference;
+  setTimeout(() => { document.getElementById('ringFill').style.strokeDashoffset = offset; }, 300);
+
+  document.getElementById('xpFill').style.width = pct + '%';
+
+  // Rank badge
+  const ranks = ['Bronze I', 'Bronze II', 'Silver I', 'Silver II', 'Gold I', 'Gold II', 'Platinum', 'Diamond', 'Master', 'Grandmaster'];
+  document.getElementById('rankBadge').textContent = ranks[Math.min(state.level - 1, ranks.length - 1)] || 'Legend';
+
+  // Streak dots
+  const dots = document.getElementById('streakDots');
+  dots.innerHTML = '';
+  for (let i = 0; i < 14; i++) {
+    const dot = document.createElement('div');
+    const active = i < state.streak;
+    dot.style.cssText = `width:20px;height:20px;border-radius:4px;background:${active ? 'var(--neon-green)' : 'rgba(255,255,255,0.07)'};box-shadow:${active ? '0 0 8px var(--neon-green)' : 'none'};transition:all 0.3s;`;
+    dots.appendChild(dot);
+  }
+}
+
+function renderRecentTasks() {
+  const tasks = getTasks().slice(-5).reverse();
+  const el = document.getElementById('recentTasksList');
+  if (!tasks.length) return;
+  el.innerHTML = tasks.map(t => `
+    <div class="task-item ${t.completed ? 'completed' : ''}">
+      <div class="task-priority priority-${t.priority}"></div>
+      <span class="task-name">${t.name}</span>
+      <span class="task-xp">+${t.xp} XP</span>
+      ${!t.completed ? `<button class="btn btn-gold btn-sm" onclick="completeFromDash('${t.id}')">✓ Done</button>` : '<span class="badge badge-green">Done</span>'}
+    </div>
+  `).join('');
+}
+
+function renderBadgePreview() {
+  const state = getState();
+  const el = document.getElementById('badgePreview');
+  const earned = BADGE_DEFS.filter(b => state.badges && state.badges.includes(b.id));
+
+  if (!earned.length) {
+    el.innerHTML = '<p style="color:var(--text-muted);font-size:0.85rem;">Complete tasks to earn badges!</p>';
+    return;
+  }
+  el.innerHTML = earned.map(b => `
+    <div class="card" style="padding:12px 16px;margin:0;text-align:center;min-width:100px;">
+      <div style="font-size:1.5rem;margin-bottom:4px;">${b.icon}</div>
+      <div style="font-size:0.65rem;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase;font-family:'Share Tech Mono',monospace;">${b.name}</div>
+    </div>
+  `).join('');
+}
+
+const XP_MAP = { high: 100, medium: 50, low: 25 };
+
+function quickAddTask() {
+  const input = document.getElementById('quickTaskInput');
+  const priority = document.getElementById('quickPriority').value;
+  const name = input.value.trim();
+  if (!name) return;
+
+  const tasks = getTasks();
+  const task = { id: Date.now().toString(), name, priority, xp: XP_MAP[priority], completed: false, createdAt: new Date().toISOString() };
+  tasks.push(task);
+  saveTasks(tasks);
+  input.value = '';
+  playSound('add');
+  renderRecentTasks();
+  showToast(`Task added: "${name}"`, 'success');
+}
+
+function completeFromDash(id) {
+  const tasks = getTasks();
+  const task = tasks.find(t => t.id === id);
+  if (!task || task.completed) return;
+  task.completed = true;
+  task.completedAt = new Date().toISOString();
+  saveTasks(tasks);
+
+  const result = addXP(task.xp, task.name);
+  playSound(result.leveledUp ? 'levelup' : 'complete');
+
+  if (result.leveledUp) {
+    showConfetti();
+    showToast(`🎉 LEVEL UP! You reached Level ${result.newLevel}!`, 'levelup', 4000);
+  } else {
+    showToast(`+${task.xp} XP earned!`, 'success');
+  }
+
+  // XP popup
+  const btn = event.target;
+  const rect = btn.getBoundingClientRect();
+  showXPPopup(task.xp, rect.left, rect.top - 20);
+
+  updateDashboard();
+  renderRecentTasks();
+  renderBadgePreview();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('quickTaskInput') === document.activeElement) {
+    quickAddTask();
+  }
+});
+</script>
+</body>
+</html>

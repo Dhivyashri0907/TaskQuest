@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tasks — TaskQuest</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="style.css">
+<script src="script.js"></script>
+</head>
+<body>
+<div class="page-wrapper">
+<div class="container">
+
+  <div class="flex-between mb-24" style="flex-wrap:wrap;gap:12px;">
+    <h1 class="page-title">⚔️ QUEST LOG</h1>
+    <div class="flex-gap">
+      <span class="badge badge-cyan" id="activeCount">0 Active</span>
+      <span class="badge badge-green" id="doneCount">0 Done</span>
+    </div>
+  </div>
+
+  <!-- ADD TASK FORM -->
+  <div class="card card-glow-purple mb-24">
+    <h2 style="font-size:0.9rem;letter-spacing:2px;margin-bottom:20px;">➕ NEW QUEST</h2>
+    <div class="grid-2" style="gap:14px;margin-bottom:14px;">
+      <div class="input-group" style="margin:0;">
+        <label>Task Name</label>
+        <div class="input-icon">
+          <span class="icon">⚔️</span>
+          <input type="text" id="taskInput" placeholder="Describe your quest..." maxlength="100">
+        </div>
+      </div>
+      <div class="input-group" style="margin:0;">
+        <label>Category</label>
+        <select id="taskCategory">
+          <option value="work">💼 Work</option>
+          <option value="study">📚 Study</option>
+          <option value="health">💪 Health</option>
+          <option value="personal">🌟 Personal</option>
+          <option value="creative">🎨 Creative</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid-2" style="gap:14px;margin-bottom:16px;">
+      <div class="input-group" style="margin:0;">
+        <label>Priority / XP Reward</label>
+        <select id="taskPriority">
+          <option value="high">🔴 High — +100 XP</option>
+          <option value="medium" selected>🟡 Medium — +50 XP</option>
+          <option value="low">🟢 Low — +25 XP</option>
+        </select>
+      </div>
+      <div class="input-group" style="margin:0;">
+        <label>Due Date (optional)</label>
+        <input type="date" id="taskDue">
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="addTask()">⚡ ADD QUEST</button>
+  </div>
+
+  <!-- FILTER TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="filterTasks('all', this)">All</button>
+    <button class="tab-btn" onclick="filterTasks('active', this)">Active</button>
+    <button class="tab-btn" onclick="filterTasks('completed', this)">Completed</button>
+    <button class="tab-btn" onclick="filterTasks('high', this)">🔴 High</button>
+    <button class="tab-btn" onclick="filterTasks('medium', this)">🟡 Medium</button>
+    <button class="tab-btn" onclick="filterTasks('low', this)">🟢 Low</button>
+  </div>
+
+  <!-- TASK LIST -->
+  <div id="taskList"></div>
+
+</div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const XP_MAP = { high: 100, medium: 50, low: 25 };
+const CAT_ICONS = { work: '💼', study: '📚', health: '💪', personal: '🌟', creative: '🎨' };
+let currentFilter = 'all';
+
+document.addEventListener('DOMContentLoaded', () => {
+  buildNav('tasks');
+  renderTasks();
+  updateCounts();
+  // Set default due date to today
+  document.getElementById('taskDue').valueAsDate = new Date();
+});
+
+function addTask() {
+  const name = document.getElementById('taskInput').value.trim();
+  const priority = document.getElementById('taskPriority').value;
+  const category = document.getElementById('taskCategory').value;
+  const due = document.getElementById('taskDue').value;
+
+  if (!name) { showToast('⚠ Enter a task name first!'); return; }
+
+  const tasks = getTasks();
+  const task = {
+    id: Date.now().toString(),
+    name, priority, category, due,
+    xp: XP_MAP[priority],
+    completed: false,
+    createdAt: new Date().toISOString()
+  };
+  tasks.push(task);
+  saveTasks(tasks);
+
+  document.getElementById('taskInput').value = '';
+  playSound('add');
+  renderTasks();
+  updateCounts();
+  showToast(`⚔️ Quest added: "${name}"`, 'success');
+}
+
+function completeTask(id) {
+  const tasks = getTasks();
+  const task = tasks.find(t => t.id === id);
+  if (!task || task.completed) return;
+
+  task.completed = true;
+  task.completedAt = new Date().toISOString();
+  saveTasks(tasks);
+
+  const result = addXP(task.xp, task.name);
+  playSound(result.leveledUp ? 'levelup' : 'complete');
+
+  if (result.leveledUp) {
+    showConfetti();
+    showToast(`🎉 LEVEL UP! You are now Level ${result.newLevel}!`, 'levelup', 5000);
+    setTimeout(() => showToast(`🏆 Keep going, hero!`, 'success'), 1000);
+  } else {
+    showToast(`✅ +${task.xp} XP earned! Quest complete!`, 'success');
+  }
+
+  // XP float
+  const btn = event.target;
+  const rect = btn.getBoundingClientRect();
+  showXPPopup(task.xp, rect.left, rect.top);
+
+  renderTasks();
+  updateCounts();
+}
+
+function deleteTask(id) {
+  if (!confirm('Remove this quest?')) return;
+  const tasks = getTasks().filter(t => t.id !== id);
+  saveTasks(tasks);
+  renderTasks();
+  updateCounts();
+}
+
+function filterTasks(filter, btn) {
+  currentFilter = filter;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTasks();
+}
+
+function renderTasks() {
+  let tasks = getTasks();
+
+  if (currentFilter === 'active') tasks = tasks.filter(t => !t.completed);
+  else if (currentFilter === 'completed') tasks = tasks.filter(t => t.completed);
+  else if (['high', 'medium', 'low'].includes(currentFilter)) tasks = tasks.filter(t => t.priority === currentFilter);
+
+  const el = document.getElementById('taskList');
+
+  if (!tasks.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">⚔️</div><p>No quests here yet. Add one above!</p></div>`;
+    return;
+  }
+
+  // Sort: incomplete first, then by priority
+  const pOrder = { high: 0, medium: 1, low: 2 };
+  tasks.sort((a, b) => {
+    if (a.completed !== b.completed) return a.completed ? 1 : -1;
+    return pOrder[a.priority] - pOrder[b.priority];
+  });
+
+  el.innerHTML = tasks.map(t => {
+    const due = t.due ? new Date(t.due) : null;
+    const isOverdue = due && !t.completed && due < new Date();
+    return `
+    <div class="task-item ${t.completed ? 'completed' : ''}" id="task-${t.id}">
+      <div class="task-priority priority-${t.priority}" title="${t.priority} priority"></div>
+      <span style="font-size:1.1rem;">${CAT_ICONS[t.category] || '📝'}</span>
+      <div style="flex:1;min-width:0;">
+        <div class="task-name">${t.name}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+          <span class="badge badge-${t.priority === 'high' ? 'red' : t.priority === 'medium' ? 'gold' : 'green'}" style="font-size:0.6rem;">${t.priority.toUpperCase()}</span>
+          ${t.due ? `<span class="badge ${isOverdue ? 'badge-red' : 'badge-cyan'}" style="font-size:0.6rem;">${isOverdue ? '⚠ OVERDUE' : '📅 ' + new Date(t.due).toLocaleDateString('en-US', {month:'short',day:'numeric'})}</span>` : ''}
+          ${t.completed ? `<span class="badge badge-green" style="font-size:0.6rem;">✅ DONE</span>` : ''}
+        </div>
+      </div>
+      <span class="task-xp">+${t.xp} XP</span>
+      <div class="task-actions">
+        ${!t.completed ? `<button class="btn btn-gold btn-sm" onclick="completeTask('${t.id}')">✓ Complete</button>` : ''}
+        <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">🗑</button>
+      </div>
+    </div>
+  `}).join('');
+}
+
+function updateCounts() {
+  const tasks = getTasks();
+  document.getElementById('activeCount').textContent = `${tasks.filter(t => !t.completed).length} Active`;
+  document.getElementById('doneCount').textContent = `${tasks.filter(t => t.completed).length} Done`;
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('taskInput') === document.activeElement) addTask();
+});
+</script>
+</body>
+</html>
